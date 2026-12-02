@@ -19,25 +19,71 @@ function bootstrap() {
     console.log(`[StreamPulse] Seeded ${seededCount} historical sample events into SQLite.`);
   }
 
-  const corsOrigin =
-    env.corsOrigin === '*'
-      ? true
-      : env.corsOrigin.split(',').map((s) => s.trim());
+  const rawCorsOrigins = env.corsOrigin
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  const allowAllOrigins = rawCorsOrigins.includes('*');
+
+  const isOriginAllowed = (origin?: string): boolean => {
+    if (!origin) return true; // non-browser / curl / same-origin server requests
+    if (allowAllOrigins) return true;
+
+    const normalized = origin.replace(/\/+$/, '');
+    if (rawCorsOrigins.includes(normalized)) return true;
+
+    // Always allow standard deployed frontend hosts and local Vite dev ports
+    try {
+      const { protocol, hostname } = new URL(normalized);
+      if (
+        (protocol === 'http:' || protocol === 'https:') &&
+        (hostname === 'localhost' ||
+          hostname === '127.0.0.1' ||
+          hostname.endsWith('.onrender.com') ||
+          hostname.endsWith('.vercel.app') ||
+          hostname.endsWith('.netlify.app'))
+      ) {
+        return true;
+      }
+    } catch {
+      return false;
+    }
+
+    return false;
+  };
+
+  const corsOptions: cors.CorsOptions = {
+    origin: (origin, callback) => {
+      if (isOriginAllowed(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error(`Origin ${origin} not allowed by CORS`));
+      }
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true,
+    optionsSuccessStatus: 204,
+  };
 
   const app = express();
-  app.use(
-    cors({
-      origin: corsOrigin,
-      credentials: true,
-    })
-  );
+  app.use(cors(corsOptions));
+  app.options('*', cors(corsOptions));
   app.use(express.json());
 
   const server = http.createServer(app);
   const io = new SocketIOServer(server, {
     cors: {
-      origin: corsOrigin,
+      origin: (origin, callback) => {
+        if (isOriginAllowed(origin)) {
+          callback(null, true);
+        } else {
+          callback(new Error(`Origin ${origin} not allowed by Socket.IO CORS`));
+        }
+      },
       methods: ['GET', 'POST'],
+      credentials: true,
     },
   });
 

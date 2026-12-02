@@ -8,21 +8,50 @@ import {
   WindowAnalyticsResult,
 } from '@/types';
 
-const BASE_URL = import.meta.env.VITE_API_URL
-  ? `${import.meta.env.VITE_API_URL}/api`
-  : '/api';
+function resolveApiBaseUrl(): string {
+  const raw = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+  if (!raw) {
+    return '/api';
+  }
+
+  // Prevent a locally-baked localhost URL from breaking a deployed HTTPS frontend
+  const isLocalPage =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  if (!isLocalPage && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(raw)) {
+    return '/api';
+  }
+
+  return raw.endsWith('/api') ? raw : `${raw}/api`;
+}
+
+const BASE_URL = resolveApiBaseUrl();
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options?.headers ?? {}),
-    },
-    ...options,
-  });
+  const url = `${BASE_URL}${path}`;
+  const headers: Record<string, string> = {};
+
+  if (options?.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  if (options?.headers) {
+    Object.assign(headers, options.headers as Record<string, string>);
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...options,
+      headers,
+    });
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    throw new Error(`Network error reaching ${url}: ${reason}`);
+  }
 
   if (!res.ok) {
-    let detail = res.statusText;
+    let detail = res.statusText || 'Request failed';
     try {
       const body = await res.json();
       detail = body.error || body.detail || detail;

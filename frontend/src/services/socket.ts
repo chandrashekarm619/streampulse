@@ -1,6 +1,24 @@
 import { io, Socket } from 'socket.io-client';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || undefined;
+function resolveSocketUrl(): string | undefined {
+  const raw = (import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || '')
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/api$/, '');
+
+  if (!raw) return undefined;
+
+  const isLocalPage =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  if (!isLocalPage && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(raw)) {
+    return undefined;
+  }
+
+  return raw;
+}
+
+const SOCKET_URL = resolveSocketUrl();
 
 let socket: Socket | null = null;
 

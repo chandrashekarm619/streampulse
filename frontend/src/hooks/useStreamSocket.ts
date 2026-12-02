@@ -157,9 +157,14 @@ export function useStreamSocket() {
     try {
       const res = await api.startStream();
       setStreamState(res.state);
-      addToast({ title: 'Stream Started', description: 'Real-time event ingestion is active.', variant: 'success' });
+      addToast({
+        title: 'Stream Started',
+        description: res.message || 'Real-time event ingestion is active.',
+        variant: 'success',
+      });
     } catch (err) {
-      addToast({ title: 'Failed to start stream', description: String(err), variant: 'error' });
+      const msg = err instanceof Error ? err.message : String(err);
+      addToast({ title: 'Failed to start stream', description: msg, variant: 'error' });
     } finally {
       setActionLoading(false);
     }
@@ -170,9 +175,17 @@ export function useStreamSocket() {
     try {
       const res = await api.pauseStream();
       setStreamState(res.state);
-      addToast({ title: 'Stream Paused', description: 'Event generator paused. Pipeline remains ready.', variant: 'warning' });
+      addToast({
+        title: res.state === 'paused' ? 'Stream Paused' : `Stream is ${res.state}`,
+        description:
+          res.state === 'paused'
+            ? 'Event generator paused. Pipeline remains ready.'
+            : res.message || 'Stream state updated.',
+        variant: 'warning',
+      });
     } catch (err) {
-      addToast({ title: 'Failed to pause stream', description: String(err), variant: 'error' });
+      const msg = err instanceof Error ? err.message : String(err);
+      addToast({ title: 'Failed to pause stream', description: msg, variant: 'error' });
     } finally {
       setActionLoading(false);
     }
@@ -183,9 +196,14 @@ export function useStreamSocket() {
     try {
       const res = await api.resumeStream();
       setStreamState(res.state);
-      addToast({ title: 'Stream Resumed', description: 'Event flow resumed.', variant: 'success' });
+      addToast({
+        title: 'Stream Resumed',
+        description: res.message || 'Event flow resumed.',
+        variant: 'success',
+      });
     } catch (err) {
-      addToast({ title: 'Failed to resume stream', description: String(err), variant: 'error' });
+      const msg = err instanceof Error ? err.message : String(err);
+      addToast({ title: 'Failed to resume stream', description: msg, variant: 'error' });
     } finally {
       setActionLoading(false);
     }
@@ -196,9 +214,14 @@ export function useStreamSocket() {
     try {
       const res = await api.stopStream();
       setStreamState(res.state);
-      addToast({ title: 'Stream Stopped', description: 'Event ingestion halted.', variant: 'info' });
+      addToast({
+        title: 'Stream Stopped',
+        description: res.message || 'Event ingestion halted.',
+        variant: 'info',
+      });
     } catch (err) {
-      addToast({ title: 'Failed to stop stream', description: String(err), variant: 'error' });
+      const msg = err instanceof Error ? err.message : String(err);
+      addToast({ title: 'Failed to stop stream', description: msg, variant: 'error' });
     } finally {
       setActionLoading(false);
     }

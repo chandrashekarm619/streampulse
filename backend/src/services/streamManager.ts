@@ -91,6 +91,7 @@ export class StreamManager extends EventEmitter {
     if (this.streamState === 'running') {
       return this.streamState;
     }
+    this.clearTimer();
     this.streamState = 'running';
     this.engine.setStreamState('running');
     this.emit('status', this.streamState);
@@ -103,10 +104,10 @@ export class StreamManager extends EventEmitter {
   }
 
   public pause(): StreamState {
+    this.clearTimer();
     if (this.streamState !== 'running') {
       return this.streamState;
     }
-    this.clearTimer();
     this.streamState = 'paused';
     this.engine.setStreamState('paused');
     this.emit('status', this.streamState);
@@ -117,9 +118,13 @@ export class StreamManager extends EventEmitter {
     if (this.streamState === 'running') {
       return this.streamState;
     }
+    this.clearTimer();
     this.streamState = 'running';
     this.engine.setStreamState('running');
     this.emit('status', this.streamState);
+
+    const raw = generateRawEvent();
+    this.engine.ingest(raw);
     this.scheduleNextEvent();
     return this.streamState;
   }
