@@ -141,11 +141,29 @@ cd backend && npm run build
 cd ../frontend && npm run build
 ```
 
-### Running in Production
+### Deploying to Render (Single Free Web Service)
 
-1. **Backend**: Run `node dist/index.js` inside `backend/` (ensure Node.js 22.5+ and persist the `./data` volume for SQLite).
-2. **Frontend**: Serve `frontend/dist/` via Nginx, Caddy, Vercel, or Netlify, setting `VITE_API_URL` and `VITE_SOCKET_URL` to your deployed backend URL before running `npm run build`.
-3. **CORS**: Set `CORS_ORIGIN` on the backend to your production frontend origin (comma-separated for multiple origins).
+StreamPulse includes a [`render.yaml`](./render.yaml) Blueprint and production static serving so both the Express + Socket.IO backend and the built React frontend run from a single Render Web Service (no CORS or cross-origin WebSocket issues).
+
+1. On [Render](https://dashboard.render.com/), click **New + → Blueprint** (or **New + → Web Service**) and connect `chandrashekarm619/streampulse`.
+2. If creating a **Web Service** manually, use:
+   - **Runtime**: `Node`
+   - **Build Command**: `npm run render:build`
+   - **Start Command**: `npm run render:start`
+   - **Health Check Path**: `/api/health`
+   - **Environment Variables**:
+     - `NODE_ENV=production`
+     - `NODE_VERSION=22`
+     - `CORS_ORIGIN=*`
+     - `DB_PATH=./data/streampulse.db`
+     - `AUTO_START_STREAM=true`
+     - `EVENT_INTERVAL_MIN_MS=500`
+     - `EVENT_INTERVAL_MAX_MS=1000`
+
+### Running in Production Manually
+
+1. **Build**: `npm run build`
+2. **Start**: Set `NODE_ENV=production` and run `npm start` (Express serves the API, Socket.IO, and `frontend/dist/` on `PORT`).
 
 ---
 

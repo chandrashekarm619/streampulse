@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "StreamPulse real-time stream processing & analytics backend",
   "main": "dist/index.js",
+  "engines": {
+    "node": ">=22.13.0 <27.0.0"
+  },
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",

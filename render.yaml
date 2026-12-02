@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: streampulse
+    runtime: node
+    plan: free
+    buildCommand: npm run render:build
+    startCommand: npm run render:start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: DB_PATH
+        value: ./data/streampulse.db
+      - key: AUTO_START_STREAM
+        value: "true"
+      - key: EVENT_INTERVAL_MIN_MS
+        value: "500"
+      - key: EVENT_INTERVAL_MAX_MS
+        value: "1000"

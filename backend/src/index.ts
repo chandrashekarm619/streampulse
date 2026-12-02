@@ -1,4 +1,6 @@
+import fs from 'fs';
 import http from 'http';
+import path from 'path';
 import express from 'express';
 import cors from 'cors';
 import { Server as SocketIOServer } from 'socket.io';
@@ -17,10 +19,15 @@ function bootstrap() {
     console.log(`[StreamPulse] Seeded ${seededCount} historical sample events into SQLite.`);
   }
 
+  const corsOrigin =
+    env.corsOrigin === '*'
+      ? true
+      : env.corsOrigin.split(',').map((s) => s.trim());
+
   const app = express();
   app.use(
     cors({
-      origin: env.corsOrigin.split(',').map((s) => s.trim()),
+      origin: corsOrigin,
       credentials: true,
     })
   );
@@ -29,7 +36,7 @@ function bootstrap() {
   const server = http.createServer(app);
   const io = new SocketIOServer(server, {
     cors: {
-      origin: env.corsOrigin.split(',').map((s) => s.trim()),
+      origin: corsOrigin,
       methods: ['GET', 'POST'],
     },
   });
@@ -38,6 +45,24 @@ function bootstrap() {
   setupSocketHandlers(io, streamManager);
 
   app.use('/api', createApiRouter(streamManager));
+
+  // Serve built React frontend in production (single-service deployment such as Render)
+  const frontendDistPath = path.resolve(process.cwd(), '../frontend/dist');
+  const frontendIndexHtml = path.join(frontendDistPath, 'index.html');
+  const shouldServeFrontend =
+    (env.nodeEnv === 'production' || process.env.SERVE_FRONTEND === 'true') &&
+    fs.existsSync(frontendIndexHtml);
+
+  if (shouldServeFrontend) {
+    app.use(express.static(frontendDistPath));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api') || req.path.startsWith('/socket.io')) {
+        return next();
+      }
+      res.sendFile(frontendIndexHtml);
+    });
+    console.log('[StreamPulse] Serving production frontend from', frontendDistPath);
+  }
 
   server.listen(env.port, () => {
     console.log(`[StreamPulse] Backend listening on http://localhost:${env.port}`);
