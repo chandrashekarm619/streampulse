@@ -1,4 +1,6 @@
-# StreamPulse – Stream Processing & Real-Time Analytics
+# StreamPulse – Stream Processing & Real-Time Analytics ## Live Demo
+
+https://streampulse-1.onrender.com
 
 StreamPulse is a full-stack real-time stream processing and analytics SaaS application built with **React, TypeScript, Vite, Tailwind CSS, Recharts, Framer Motion, Node.js, Express, Socket.IO, and SQLite**.
 
